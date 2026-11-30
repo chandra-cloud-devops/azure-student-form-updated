@@ -1,5 +1,6 @@
+
 # Deploy Python app to Azure App Service using GitHub OIDC.
-# Configure the GitHub secrets and variable listed in the accompanying instructions.
+
 name: Build and deploy Python app to Azure Web App - web-app-01
 
 on:
@@ -8,18 +9,31 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: studentapp-appservice-deployment
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Validate Python application
+        run: |
+          python -m py_compile app.py
 
       - name: Install dependencies
         run: |
@@ -34,6 +48,7 @@ jobs:
           path: |
             .
             !antenv/
+            !.git/
 
   deploy:
     runs-on: ubuntu-latest
@@ -41,6 +56,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
+
     steps:
       - name: Download app artifact
         uses: actions/download-artifact@v4
@@ -50,9 +66,9 @@ jobs:
       - name: Login to Azure with OIDC
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Configure PostgreSQL settings on App Service
         env:
@@ -61,19 +77,24 @@ jobs:
           PGUSER: ${{ secrets.PGUSER }}
           PGPASSWORD: ${{ secrets.PGPASSWORD }}
         run: |
+          set -euo pipefail
+
           az webapp config appsettings set \
-            --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
-            --name "web-app-01" \
+            --resource-group "${{ vars.WEBAPP_RESOURCE_GROUP }}" \
+            --name "${{ vars.WEBAPP_NAME }}" \
             --settings \
-              "PGHOST=$PGHOST" \
-              "PGDATABASE=$PGDATABASE" \
-              "PGUSER=$PGUSER" \
-              "PGPASSWORD=$PGPASSWORD" \
-              "PGSSLMODE=require" \
+              SCM_DO_BUILD_DURING_DEPLOYMENT=true \
+              ENABLE_ORYX_BUILD=true \
+              PGHOST="$PGHOST" \
+              PGDATABASE="$PGDATABASE" \
+              PGUSER="$PGUSER" \
+              PGPASSWORD="$PGPASSWORD" \
+              PGSSLMODE=require \
             --output none
 
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
         with:
-          app-name: web-app-01
+          app-name: ${{ vars.WEBAPP_NAME }}
+          package: .
           slot-name: Production
