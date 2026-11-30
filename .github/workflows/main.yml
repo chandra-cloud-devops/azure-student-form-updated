@@ -29,8 +29,16 @@ jobs:
       - name: Validate Python application
         run: python -m py_compile app.py
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+      - name: Install dependencies into deployment package
+        run: |
+          python -m pip install \
+            --target=".python_packages/lib/site-packages" \
+            -r requirements.txt
+
+      - name: Verify PostgreSQL driver
+        run: |
+          PYTHONPATH=".python_packages/lib/site-packages" \
+          python -c "import psycopg; print('Psycopg installed successfully')"
 
       - name: Upload application artifact
         uses: actions/upload-artifact@v4
