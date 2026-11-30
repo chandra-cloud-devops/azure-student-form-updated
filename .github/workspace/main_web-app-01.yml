@@ -1,4 +1,3 @@
-
 # Deploy Python app to Azure App Service using GitHub OIDC.
 
 name: Build and deploy Python app to Azure Web App - web-app-01
@@ -69,28 +68,6 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Configure PostgreSQL settings on App Service
-        env:
-          PGHOST: ${{ secrets.PGHOST }}
-          PGDATABASE: ${{ secrets.PGDATABASE }}
-          PGUSER: ${{ secrets.PGUSER }}
-          PGPASSWORD: ${{ secrets.PGPASSWORD }}
-        run: |
-          set -euo pipefail
-
-          az webapp config appsettings set \
-            --resource-group "${{ vars.WEBAPP_RESOURCE_GROUP }}" \
-            --name "${{ vars.WEBAPP_NAME }}" \
-            --settings \
-              SCM_DO_BUILD_DURING_DEPLOYMENT=true \
-              ENABLE_ORYX_BUILD=true \
-              PGHOST="$PGHOST" \
-              PGDATABASE="$PGDATABASE" \
-              PGUSER="$PGUSER" \
-              PGPASSWORD="$PGPASSWORD" \
-              PGSSLMODE=require \
-            --output none
 
       - name: Deploy to Azure Web App
         uses: azure/webapps-deploy@v3
