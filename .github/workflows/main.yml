@@ -1,4 +1,4 @@
-name: Build and deploy Python app to Azure Web App - web-app-01
+name: Build and deploy Python app to Azure Web App - web-app-peering-02
 
 on:
   push:
